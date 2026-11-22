@@ -63,7 +63,7 @@ export default function Dashboard() {
       {!cities.length ? (
         <div className="card"><EmptyState icon={<Building2 className="h-7 w-7" />} title="Your vault is empty" text="Add the first city you've visited, then start saving leads, places and contacts." action={<Button onClick={() => nav('/cities?new=1')} icon={<Plus className="h-4 w-4" />}>Add a city</Button>} /></div>
       ) : (
-        <div className="grid gap-6 lg:grid-cols-5">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
           <section className="lg:col-span-3">
             <SectionTitle title="Recently added" />
             <div className="card divide-y divide-line">

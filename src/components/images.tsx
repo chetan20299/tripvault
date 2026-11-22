@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, CloudOff, ImagePlus, Loader2, UploadCloud, X } from 'lucide-react';
 import type { ImageMeta } from '../types';
@@ -64,7 +65,7 @@ function Lightbox({ images, index, onIndex, onClose }: { images: ImageMeta[]; in
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
   });
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 animate-in" onClick={onClose}>
       <button className="absolute right-4 top-4 rounded-full bg-white/10 p-2 text-white safe-top" onClick={onClose} aria-label="Close"><X /></button>
       {images.length > 1 && <>
@@ -74,7 +75,9 @@ function Lightbox({ images, index, onIndex, onClose }: { images: ImageMeta[]; in
       {url ? <img src={url} alt="" className="max-h-[88vh] max-w-[92vw] rounded-lg object-contain" onClick={(e) => e.stopPropagation()} />
         : status === 'loading' ? <Loader2 className="h-8 w-8 animate-spin text-white" /> : <p className="text-white/70">Image not available offline</p>}
       <div className="absolute bottom-5 text-sm text-white/70 safe-bottom">{index + 1} / {images.length}</div>
-    </div>
+    </div>,
+    document.body,
+
   );
 }
 

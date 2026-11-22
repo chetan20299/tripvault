@@ -1,4 +1,4 @@
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Building2, FileDown, LayoutDashboard, Plus, Settings, Tags, WifiOff } from 'lucide-react';
 import { Logo, PageLoader } from './ui';
 import { SyncBadge } from './common';
@@ -18,6 +18,9 @@ export default function Layout() {
   const { session } = useSession();
   const sync = useSyncState();
   const goSync = () => nav('/settings#sync');
+  // Full-screen forms have their own sticky Save/Cancel bar, so the tab bar would only collide with it.
+  const { pathname } = useLocation();
+  const formPage = pathname === '/entry/new' || pathname.endsWith('/edit');
   // Fresh device: local store is empty until the first pull lands, so show a loader instead of "empty" pages.
   const firstLoad = sync.lastSyncAt === null && (sync.status === 'idle' || sync.status === 'syncing');
 
@@ -62,30 +65,35 @@ export default function Layout() {
         </div>
       )}
 
-      <main className="mx-auto max-w-6xl px-4 pb-28 pt-5 sm:px-6 lg:px-8 lg:pb-12 lg:pt-8">
+      <main className={cn('mx-auto max-w-6xl px-4 pt-5 sm:px-6 lg:px-8 lg:pb-12 lg:pt-8', formPage ? 'pb-0' : 'pb-[calc(7.5rem+env(safe-area-inset-bottom))]')}>
         {firstLoad ? <PageLoader /> : <Outlet />}
       </main>
 
       {/* Mobile bottom nav */}
-      <nav className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 backdrop-blur-lg lg:hidden">
+      {!formPage && <nav className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 backdrop-blur-lg lg:hidden">
         <div className="grid h-16 grid-cols-5 items-center">
           {[NAV[0], NAV[1]].map(Item)}
           <div className="flex justify-center">
-            <button onClick={() => nav('/entry/new')} aria-label="New entry" className="-mt-7 grid h-14 w-14 place-items-center rounded-2xl bg-brand-600 text-white shadow-lg shadow-brand-900/30 transition active:scale-95">
-              <Plus className="h-6 w-6" />
+            <button onClick={() => nav('/entry/new')} aria-label="New entry" className="-mt-8 grid h-14 w-14 place-items-center rounded-full bg-gradient-to-br from-brand-400 via-brand-500 to-brand-600 text-white shadow-lg shadow-brand-600/40 ring-4 ring-surface transition hover:brightness-105 active:scale-95">
+              <Plus className="h-7 w-7" strokeWidth={2.75} />
             </button>
           </div>
           {[NAV[3], NAV[4]].map(Item)}
         </div>
-      </nav>
+      </nav>}
     </div>
   );
 }
 
 function Item({ to, label, icon: I, end }: (typeof NAV)[number]) {
   return (
-    <NavLink key={to} to={to} end={end} className={({ isActive }) => cn('flex flex-col items-center gap-1 text-[10.5px] font-semibold', isActive ? 'text-brand-600 dark:text-brand-200' : 'text-muted')}>
-      <I className="h-5 w-5" /> {label.split(' ')[0]}
+    <NavLink key={to} to={to} end={end} className={({ isActive }) => cn('flex flex-col items-center gap-0.5 text-[11px] transition-colors', isActive ? 'font-bold text-brand-700 dark:text-white' : 'font-medium text-muted')}>
+      {({ isActive }) => (<>
+        <span className={cn('grid h-8 w-14 place-items-center rounded-full transition-colors', isActive && 'bg-brand-100 dark:bg-brand-500/40')}>
+          <I className="h-5 w-5" strokeWidth={isActive ? 2.5 : 2} />
+        </span>
+        {label.split(' ')[0]}
+      </>)}
     </NavLink>
   );
 }

@@ -66,7 +66,7 @@ export default function ExportPage() {
       <h1 className="text-2xl font-extrabold tracking-tight">Export & Share</h1>
       <p className="mb-5 text-sm text-muted">Create a professional PDF city guide. Works offline.</p>
 
-      <div className="grid gap-5 lg:grid-cols-5">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-5">
         <div className="space-y-5 lg:col-span-2">
           <div className="card p-5">
             <Step n={1} title="Choose a city" />

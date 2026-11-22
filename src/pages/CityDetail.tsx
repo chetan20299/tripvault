@@ -112,7 +112,7 @@ export default function CityDetail() {
         <div className="scrollbar-none flex gap-1 overflow-x-auto border-t border-line px-3 py-2">
           {tabs.map((t) => (
             <button key={t.key} onClick={() => setTab(t.key)} className={cn('whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold transition', tab === t.key ? 'bg-brand-600 text-white' : 'text-muted hover:bg-elevated hover:text-ink')}>
-              {t.label}{'count' in t && t.count ? <span className={cn('ml-1.5 text-xs', tab === t.key ? 'text-white/75' : 'text-muted/70')}>{t.count}</span> : null}
+              {t.label}{'count' in t && t.count ? <span className={cn('ml-1.5 text-xs', tab === t.key ? 'text-white/80' : 'font-semibold text-muted')}>{t.count}</span> : null}
             </button>
           ))}
         </div>
@@ -120,7 +120,7 @@ export default function CityDetail() {
 
       <div className="mt-5">
         {tab === 'overview' && (
-          <div className="grid gap-5 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
             <div className="space-y-5 lg:col-span-2">
               <div className="card p-5">
                 <div className="mb-2 flex items-center justify-between"><h2 className="font-bold">About</h2><RecordSync status={city.syncStatus} /></div>
@@ -166,7 +166,7 @@ export default function CityDetail() {
                 </div>
                 {canEdit && <Button icon={<Plus className="h-4 w-4" />} onClick={() => nav(addHref(defaultCat(tab)))}>Add</Button>}
               </div>
-              {list.length ? <div className="grid gap-3 lg:grid-cols-2">{list.map((e) => <EntryCard key={e.id} entry={e} category={catOf(e.categoryId)} images={images} />)}</div>
+              {list.length ? <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">{list.map((e) => <EntryCard key={e.id} entry={e} category={catOf(e.categoryId)} images={images} />)}</div>
                 : <div className="card"><EmptyState icon={<Search className="h-7 w-7" />} title={q ? 'No matches' : 'Nothing here yet'} text={q ? 'Try another search term.' : 'Save your first one for this city.'} action={canEdit && !q ? <Button icon={<Plus className="h-4 w-4" />} onClick={() => nav(addHref(defaultCat(tab)))}>Add entry</Button> : undefined} /></div>}
             </>
           );

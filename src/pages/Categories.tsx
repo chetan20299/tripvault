@@ -30,7 +30,7 @@ export default function Categories() {
         <div><h1 className="text-2xl font-extrabold tracking-tight">Categories</h1><p className="text-sm text-muted">Organise what you save. Create your own with a custom icon and color.</p></div>
         <Button icon={<Plus className="h-4 w-4" />} onClick={() => setEditing('new')}>New category</Button>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {categories.map((c) => {
           const n = entries.filter((e) => e.categoryId === c.id).length;
           return (

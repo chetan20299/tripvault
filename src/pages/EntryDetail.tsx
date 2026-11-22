@@ -44,7 +44,7 @@ export default function EntryDetail() {
         <div className="flex items-start gap-4">
           <CategoryIcon category={category} size="lg" />
           <div className="min-w-0 flex-1">
-            <div className="text-xs font-semibold uppercase tracking-wider" style={{ color: category?.color }}>{category?.name ?? 'Other'}</div>
+            <div className="cat-text text-xs font-semibold uppercase tracking-wider" style={{ '--c': category?.color ?? '#868E96' } as React.CSSProperties}>{category?.name ?? 'Other'}</div>
             <h1 className="mt-0.5 text-2xl font-extrabold tracking-tight">{entry.title}</h1>
             {city && <Link to={`/cities/${city.id}`} className="mt-1 inline-flex items-center gap-1 text-sm font-medium text-brand-600 hover:underline dark:text-brand-200"><MapPin className="h-3.5 w-3.5" />{city.name}{city.state && `, ${city.state}`}</Link>}
             {entry.rating > 0 && <div className="mt-2"><Stars value={entry.rating} /></div>}

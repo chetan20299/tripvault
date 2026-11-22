@@ -37,6 +37,12 @@
   .skeleton { @apply animate-pulse rounded-lg bg-elevated; }
 }
 
+/* Category colours are picked for light backgrounds; lift them in dark mode so they stay readable. */
+.cat-text { color: var(--c); }
+.cat-tile { color: var(--c); background-color: color-mix(in srgb, var(--c) 12%, transparent); }
+.dark .cat-text, .dark .cat-tile { color: color-mix(in srgb, var(--c) 50%, white); }
+.dark .cat-tile { background-color: color-mix(in srgb, var(--c) 35%, transparent); }
+
 .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
 .safe-top { padding-top: env(safe-area-inset-top); }
 .scrollbar-none::-webkit-scrollbar { display: none; }

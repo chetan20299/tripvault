@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { AlertTriangle, CheckCircle2, Info, Loader2, X, XCircle } from 'lucide-react';
 import { cn } from '../lib/util';
 import { LOGO_DATA_URL } from '../lib/logo';
@@ -7,7 +8,7 @@ import { LOGO_DATA_URL } from '../lib/logo';
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'accent';
 const VARIANTS: Record<Variant, string> = {
   primary: 'bg-brand-600 text-white hover:bg-brand-700 shadow-sm shadow-brand-900/20',
-  accent: 'bg-accent-500 text-white hover:bg-accent-600 shadow-sm',
+  accent: 'bg-accent-400 text-slate-900 hover:bg-accent-500 shadow-sm',
   secondary: 'bg-surface text-ink border border-line hover:bg-elevated',
   ghost: 'text-ink/80 hover:bg-elevated',
   danger: 'bg-red-600 text-white hover:bg-red-700',
@@ -76,7 +77,7 @@ export function PageLoader({ label = 'Loading your vault…' }: { label?: string
       <div className="flex items-center gap-2 text-sm font-medium text-muted"><Loader2 className="h-4 w-4 animate-spin text-brand-500" />{label}</div>
       <div className={cn(bar, 'h-8 w-48 max-w-full')} />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{[0, 1, 2, 3].map((i) => <div key={i} className={cn(bar, 'h-24')} />)}</div>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className={cn(bar, 'h-36')} />)}</div>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className={cn(bar, 'h-36')} />)}</div>
     </div>
   );
 }
@@ -92,7 +93,7 @@ export function ErrorState({ text, onRetry }: { text: string; onRetry?: () => vo
 }
 
 export const SkeletonCards = ({ n = 6 }: { n?: number }) => (
-  <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
     {Array.from({ length: n }, (_, i) => (
       <div key={i} className="card overflow-hidden"><div className="skeleton h-32 rounded-none" /><div className="space-y-2 p-4"><div className="skeleton h-4 w-2/3" /><div className="skeleton h-3 w-1/2" /></div></div>
     ))}
@@ -110,7 +111,8 @@ export function Modal({ open, onClose, title, children, footer, wide }: { open: 
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
   if (!open) return null;
-  return (
+  // Portal: animated page wrappers create their own stacking context, which would trap the modal under the tab bar.
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 backdrop-blur-[2px] sm:items-center sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title}
         className={cn('card flex max-h-[92vh] w-full flex-col rounded-b-none outline-none animate-in sm:rounded-2xl', wide ? 'sm:max-w-2xl' : 'sm:max-w-md')}>
@@ -119,9 +121,11 @@ export function Modal({ open, onClose, title, children, footer, wide }: { open: 
           <button onClick={onClose} className="rounded-lg p-1.5 text-muted hover:bg-elevated" aria-label="Close"><X className="h-5 w-5" /></button>
         </div>
         <div className="overflow-y-auto px-5 py-4">{children}</div>
-        {footer && <div className="safe-bottom flex justify-end gap-2 border-t border-line px-5 py-3">{footer}</div>}
+        {footer && <div className="flex justify-end gap-2 border-t border-line px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">{footer}</div>}
       </div>
-    </div>
+    </div>,
+    document.body,
+
   );
 }
 

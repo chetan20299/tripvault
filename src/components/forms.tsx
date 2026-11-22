@@ -46,7 +46,7 @@ export function CityForm({ open, onClose, city, onSaved }: { open: boolean; onCl
   return (
     <Modal open={open} onClose={onClose} title={city ? 'Edit city' : 'Add city'} wide
       footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button form="city-form" type="submit" loading={busy}>{city ? 'Save changes' : 'Add city'}</Button></>}>
-      <form id="city-form" onSubmit={submit} className="grid gap-4 sm:grid-cols-3">
+      <form id="city-form" onSubmit={submit} className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Field label="City name *" error={err} className="sm:col-span-3"><input className="input" value={f.name} onChange={(e) => { set('name')(e); setErr(''); }} placeholder="e.g. Mumbai" autoFocus /></Field>
         <Field label="State / Region"><input className="input" value={f.state} onChange={set('state')} placeholder="Maharashtra" /></Field>
         <Field label="Country" className="sm:col-span-2"><input className="input" value={f.country} onChange={set('country')} placeholder="India" list="countries" /></Field>

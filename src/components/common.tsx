@@ -22,7 +22,7 @@ export function CategoryIcon({ category, size = 'md' }: { category?: Pick<Catego
   const box = size === 'sm' ? 'h-7 w-7 rounded-lg' : size === 'lg' ? 'h-12 w-12 rounded-2xl' : 'h-9 w-9 rounded-xl';
   const icon = size === 'sm' ? 'h-3.5 w-3.5' : size === 'lg' ? 'h-6 w-6' : 'h-[18px] w-[18px]';
   return (
-    <span className={cn('grid shrink-0 place-items-center', box)} style={{ backgroundColor: `${color}1f`, color }}>
+    <span className={cn('cat-tile grid shrink-0 place-items-center', box)} style={{ '--c': color } as React.CSSProperties}>
       <I className={icon} />
     </span>
   );

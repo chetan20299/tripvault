@@ -123,7 +123,7 @@ function EntryForm() {
       <h1 className="mb-5 text-2xl font-extrabold tracking-tight">{existing ? 'Edit entry' : 'New entry'}</h1>
 
       <div className="card space-y-5 p-5">
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="City *" error={errors.cityId}>
             <div className="flex gap-2">
               <select className="input" value={f.cityId} onChange={(e) => { upd({ cityId: e.target.value }); setErrors((x) => ({ ...x, cityId: '' })); }}>
@@ -146,7 +146,7 @@ function EntryForm() {
         <Field label="Title / name *" error={errors.title}><input className="input" {...input('title')} placeholder="e.g. Acme Corp, procurement head" autoFocus={!existing} /></Field>
         <Field label="Description & remarks"><textarea className="input min-h-[110px]" {...input('description')} placeholder="What matters, next steps, personal observations…" /></Field>
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {visible.map((k) => (
             <Field key={k} label={LABELS[k]} error={errors[k]} className={k === 'address' ? 'sm:col-span-2' : ''}>
               {k === 'rating' ? <div className="flex h-11 items-center"><Stars value={f.rating} onChange={(rating) => upd({ rating })} size="h-7 w-7" /></div>
@@ -190,7 +190,7 @@ function EntryForm() {
         <div><span className="label">Photos</span><ImagePicker value={drafts} onChange={(v) => { setDrafts(v); setDirty(true); }} /></div>
       </div>
 
-      <div className="safe-bottom sticky bottom-16 z-10 -mx-4 mt-5 flex justify-end gap-2 border-t border-line bg-bg/90 px-4 py-3 backdrop-blur lg:bottom-0 lg:mx-0 lg:rounded-xl lg:border-0 lg:bg-transparent lg:px-0">
+      <div className="sticky bottom-0 z-20 -mx-4 mt-5 flex justify-end gap-2 border-t border-line bg-bg/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur sm:-mx-6 sm:px-6 lg:bottom-0 lg:mx-0 lg:rounded-xl lg:border-0 lg:bg-transparent lg:px-0">
         <Button type="button" variant="secondary" onClick={cancel}>Cancel</Button>
         <Button type="submit" loading={busy}>{existing ? 'Save changes' : 'Save entry'}</Button>
       </div>
