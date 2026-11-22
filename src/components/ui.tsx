@@ -68,6 +68,19 @@ export function EmptyState({ icon, title, text, action }: { icon: ReactNode; tit
   );
 }
 
+/** Skeleton shown while a page's data is still arriving (first sync after sign-in). */
+export function PageLoader({ label = 'Loading your vault…' }: { label?: string }) {
+  const bar = 'rounded-xl bg-line/60 animate-pulse';
+  return (
+    <div role="status" aria-live="polite" className="space-y-5 animate-in">
+      <div className="flex items-center gap-2 text-sm font-medium text-muted"><Loader2 className="h-4 w-4 animate-spin text-brand-500" />{label}</div>
+      <div className={cn(bar, 'h-8 w-48 max-w-full')} />
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{[0, 1, 2, 3].map((i) => <div key={i} className={cn(bar, 'h-24')} />)}</div>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className={cn(bar, 'h-36')} />)}</div>
+    </div>
+  );
+}
+
 export function ErrorState({ text, onRetry }: { text: string; onRetry?: () => void }) {
   return (
     <div className="flex flex-col items-center px-6 py-12 text-center">

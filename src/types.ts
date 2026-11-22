@@ -115,7 +115,7 @@ export interface RowTypes {
 }
 
 export interface UserSession {
-  mode: 'demo' | 'firebase';
+  mode: 'firebase';
   uid: string;
   email: string;
   name: string;

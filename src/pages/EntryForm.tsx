@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ChevronDown, Plus, Trash2, X } from 'lucide-react';
 import type { CustomField, Entry } from '../types';
 import { alive, getDB, useTable } from '../data/db';
@@ -15,7 +15,13 @@ import { cn, errMsg, uid } from '../lib/util';
 const LABELS: Record<FieldKey, string> = { address: 'Address / location', contactName: 'Contact person', phone: 'Phone number', email: 'Email address', website: 'Website', visitDate: 'Date of visit', rating: 'Rating', priority: 'Priority' };
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export default function EntryForm() {
+/** New and edit share this component; a fresh instance per URL keeps form state from leaking between them. */
+export default function EntryFormRoute() {
+  const { pathname, search } = useLocation();
+  return <EntryForm key={pathname + search} />;
+}
+
+function EntryForm() {
   const { id } = useParams();
   const [params] = useSearchParams();
   const nav = useNavigate();

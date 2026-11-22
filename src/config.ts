@@ -17,3 +17,6 @@ export const IMAGE_BACKEND: 'firestore' | 'storage' = env.VITE_IMAGE_BACKEND ===
 
 /** How long a cached session may be used offline without re-authenticating. */
 export const OFFLINE_SESSION_DAYS = 30;
+
+/** Accounts are username-based; Firebase needs an email, so "chetan" signs in as chetan@tripvault.app. */
+export const toEmail = (u: string) => { const v = u.trim().toLowerCase(); return v.includes('@') ? v : `${v}@tripvault.app`; };

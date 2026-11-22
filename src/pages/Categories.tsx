@@ -6,7 +6,7 @@ import { deleteCategory, save } from '../data/repo';
 import { CategoryIcon, COLORS, ICONS, RecordSync, useCategories } from '../components/common';
 import { Button, Field, Modal, useUi } from '../components/ui';
 import { FALLBACK_CATEGORY } from '../data/categories';
-import { cn } from '../lib/util';
+import { cn, errMsg } from '../lib/util';
 
 export default function Categories() {
   const categories = useCategories();
@@ -57,20 +57,24 @@ function CategoryModal({ category, existing, onClose }: { category?: Category; e
   const [icon, setIcon] = useState(category?.icon ?? 'star');
   const [color, setColor] = useState(category?.color ?? COLORS[1]);
   const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     const n = name.trim();
     if (!n) return setErr('Name is required');
     if (existing.some((c) => c.id !== category?.id && c.name.toLowerCase() === n.toLowerCase())) return setErr('A category with this name already exists');
-    await save('categories', { ...(category ? { id: category.id } : { sortOrder: 100 + existing.length }), name: n, icon, color });
-    toast(category ? 'Category updated' : 'Category created');
-    onClose();
+    setBusy(true);
+    try {
+      await save('categories', { ...(category ? { id: category.id } : { sortOrder: 100 + existing.length }), name: n, icon, color });
+      toast(category ? 'Category updated' : 'Category created');
+      onClose();
+    } catch (e) { toast(errMsg(e), 'error'); } finally { setBusy(false); }
   }
 
   return (
     <Modal open onClose={onClose} title={category ? 'Edit category' : 'New category'}
-      footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button form="cat-form" type="submit">Save</Button></>}>
+      footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button form="cat-form" type="submit" loading={busy}>Save</Button></>}>
       <form id="cat-form" onSubmit={submit} className="space-y-5">
         <div className="flex items-center gap-3 rounded-xl bg-elevated/70 p-3"><CategoryIcon category={{ icon, color }} size="lg" /><span className="font-bold">{name || 'Category name'}</span></div>
         <Field label="Name *" error={err}><input className="input" value={name} onChange={(e) => { setName(e.target.value); setErr(''); }} placeholder="e.g. Coworking Spaces" autoFocus /></Field>

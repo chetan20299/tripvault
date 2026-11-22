@@ -4,3 +4,5 @@ dist
 .env.local
 android/app/build
 ios/App/Pods
+
+.firebase/

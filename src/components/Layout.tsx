@@ -1,6 +1,6 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { Building2, FileDown, LayoutDashboard, Plus, Settings, Tags, WifiOff, FlaskConical } from 'lucide-react';
-import { Logo } from './ui';
+import { Building2, FileDown, LayoutDashboard, Plus, Settings, Tags, WifiOff } from 'lucide-react';
+import { Logo, PageLoader } from './ui';
 import { SyncBadge } from './common';
 import { useSession, useSyncState } from '../auth/session';
 import { cn } from '../lib/util';
@@ -18,6 +18,8 @@ export default function Layout() {
   const { session } = useSession();
   const sync = useSyncState();
   const goSync = () => nav('/settings#sync');
+  // Fresh device: local store is empty until the first pull lands, so show a loader instead of "empty" pages.
+  const firstLoad = sync.lastSyncAt === null && (sync.status === 'idle' || sync.status === 'syncing');
 
   return (
     <div className="min-h-screen lg:pl-64">
@@ -35,7 +37,6 @@ export default function Layout() {
           ))}
         </nav>
         <div className="mt-auto space-y-3">
-          {session?.mode === 'demo' && <div className="flex items-center gap-2 rounded-xl bg-accent-500/10 px-3 py-2 text-xs font-semibold text-accent-600"><FlaskConical className="h-4 w-4" />Demo Mode — local data only</div>}
           <div className="flex items-center justify-between rounded-xl bg-elevated px-3 py-2.5">
             <div className="min-w-0">
               <div className="truncate text-sm font-semibold">{session?.name}</div>
@@ -62,7 +63,7 @@ export default function Layout() {
       )}
 
       <main className="mx-auto max-w-6xl px-4 pb-28 pt-5 sm:px-6 lg:px-8 lg:pb-12 lg:pt-8">
-        <Outlet />
+        {firstLoad ? <PageLoader /> : <Outlet />}
       </main>
 
       {/* Mobile bottom nav */}

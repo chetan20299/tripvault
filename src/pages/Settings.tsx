@@ -1,17 +1,16 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { AlertTriangle, CloudOff, Database, FlaskConical, GitMerge, HardDrive, LogOut, Monitor, Moon, RefreshCw, RotateCcw, Sun, Tags, Trash2, User, Wifi } from 'lucide-react';
+import { AlertTriangle, Database, GitMerge, HardDrive, LogOut, Monitor, Moon, RefreshCw, RotateCcw, Sun, Tags, Trash2, User } from 'lucide-react';
 import { useSession, useSyncState } from '../auth/session';
 import { getDB, useTable } from '../data/db';
 import { DEFAULT_SYNC_SETTINGS, type SyncSettings } from '../sync/engine';
-import { getSim, setSim, type DemoRemote } from '../sync/demoRemote';
 import { Button, useUi } from '../components/ui';
 import { useTheme, type Theme } from '../lib/theme';
-import { cn, errMsg, fmtBytes, timeAgo } from '../lib/util';
+import { cn, fmtBytes, timeAgo } from '../lib/util';
 import type { AnyRecord, Conflict } from '../types';
 
 export default function Settings() {
-  const { session, engine, logout, resetDemo, clearLocalData } = useSession();
+  const { session, engine, logout, clearLocalData } = useSession();
   const sync = useSyncState();
   const { toast, confirm } = useUi();
   const nav = useNavigate();
@@ -22,10 +21,9 @@ export default function Settings() {
   const meta = useTable('meta');
   const counts = { cities: useTable('cities').length, entries: useTable('entries').length, images: useTable('images').length };
   const settings: SyncSettings = { ...DEFAULT_SYNC_SETTINGS, ...(meta.find((m) => m.id === 'syncSettings')?.value as object) };
+  const [leaving, setLeaving] = useState<'' | 'logout' | 'clear'>('');
   const [storage, setStorage] = useState<{ usage?: number; quota?: number; persisted?: boolean }>({});
-  const [sim, setSimState] = useState(getSim());
   const failed = outbox.filter((o) => o.lastError);
-  const isDemo = session?.mode === 'demo';
 
   useEffect(() => {
     (async () => {
@@ -36,7 +34,6 @@ export default function Settings() {
   useEffect(() => { if (hash === '#sync') document.getElementById('sync')?.scrollIntoView({ behavior: 'smooth' }); }, [hash]);
 
   const setSetting = (patch: Partial<SyncSettings>) => getDB().setMeta('syncSettings', { ...settings, ...patch });
-  const updSim = (patch: Parameters<typeof setSim>[0]) => { setSim(patch); setSimState(getSim()); if (patch.offline === false) engine?.syncNow(); };
 
   async function doLogout() {
     if (outbox.length) {
@@ -52,7 +49,8 @@ export default function Settings() {
         if (getDB().all('outbox').length) return toast('Some changes could not sync. Please review them before logging out.', 'error');
       }
     }
-    await logout();
+    setLeaving('logout');
+    try { await logout(); } finally { setLeaving(''); }
   }
 
   async function doClear() {
@@ -61,7 +59,9 @@ export default function Settings() {
       text: outbox.length ? `⚠ ${outbox.length} unsynced change(s) will be permanently lost. This removes all TripVault data from this device and signs you out.` : 'This removes TripVault data from this device and signs you out. Your synced data stays in the cloud.',
       confirmLabel: 'Clear data', danger: true,
     });
-    if (ok) await clearLocalData();
+    if (!ok) return;
+    setLeaving('clear');
+    try { await clearLocalData(); } finally { setLeaving(''); }
   }
 
   return (
@@ -74,7 +74,7 @@ export default function Settings() {
           <div className="min-w-0 flex-1">
             <div className="font-bold">{session?.name}</div>
             <div className="truncate text-sm text-muted">{session?.email}</div>
-            <span className={cn('chip mt-1', isDemo ? '!bg-accent-500/10 !text-accent-600' : '!bg-emerald-500/10 !text-emerald-600')}>{isDemo ? 'Demo Mode' : 'Cloud account'}</span>
+            <span className="chip mt-1 !bg-emerald-500/10 !text-emerald-600">Cloud account</span>
           </div>
         </div>
         <Button variant="secondary" size="sm" className="mt-4" icon={<Tags className="h-4 w-4" />} onClick={() => nav('/categories')}>Manage categories</Button>
@@ -118,28 +118,6 @@ export default function Settings() {
         )}
       </Section>
 
-      {isDemo && (
-        <Section icon={FlaskConical} title="Demo simulator" tone="accent">
-          <p className="mb-4 text-sm text-muted">Test offline and sync behaviour safely. All demo data stays in this browser and never touches Firebase.</p>
-          <div className="space-y-4">
-            <Toggle label={<span className="flex items-center gap-2">{sim.offline ? <CloudOff className="h-4 w-4" /> : <Wifi className="h-4 w-4" />}Simulate offline</span>} hint="Make changes, then turn this off to watch them sync" checked={sim.offline} onChange={(v) => updSim({ offline: v })} />
-            <label className="block">
-              <span className="flex justify-between text-sm font-semibold"><span>Simulated server failure rate</span><span className="text-muted">{Math.round(sim.failRate * 100)}%</span></span>
-              <input type="range" min={0} max={1} step={0.1} value={sim.failRate} onChange={(e) => updSim({ failRate: Number(e.target.value) })} className="mt-2 w-full accent-accent-500" />
-            </label>
-            <div className="flex flex-wrap gap-2">
-              <Button variant="secondary" size="sm" onClick={async () => {
-                try {
-                  const title = await (engine!.remote as DemoRemote).simulateRemoteEdit();
-                  toast(title ? `"${title}" was edited on another device. Sync to pull it (edit it locally first to create a conflict).` : 'No entries to edit', 'info');
-                } catch (e) { toast(errMsg(e), 'error'); }
-              }}>Simulate edit from another device</Button>
-              <Button variant="danger" size="sm" icon={<RotateCcw className="h-4 w-4" />} onClick={async () => { if (await confirm({ title: 'Reset demo data?', text: 'All demo changes will be discarded and the sample data restored.', confirmLabel: 'Reset', danger: true })) { await resetDemo(); nav('/'); toast('Demo data reset'); } }}>Reset demo data</Button>
-            </div>
-          </div>
-        </Section>
-      )}
-
       <Section icon={HardDrive} title="Storage & offline data">
         <div className="grid grid-cols-3 gap-2 text-center">
           <Stat label="Cities" value={counts.cities} /><Stat label="Entries" value={counts.entries} /><Stat label="Images" value={counts.images} />
@@ -153,11 +131,11 @@ export default function Settings() {
         )}
         <div className="mt-4 flex items-center justify-between gap-3 border-t border-line pt-4">
           <div><div className="flex items-center gap-1.5 text-sm font-semibold"><Database className="h-4 w-4" />Clear local data</div><div className="text-xs text-muted">Remove all TripVault data from this device</div></div>
-          <Button variant="secondary" size="sm" icon={<Trash2 className="h-4 w-4 text-red-500" />} onClick={doClear}>Clear</Button>
+          <Button variant="secondary" size="sm" icon={<Trash2 className="h-4 w-4 text-red-500" />} loading={leaving === 'clear'} disabled={!!leaving} onClick={doClear}>Clear</Button>
         </div>
       </Section>
 
-      <Button variant="secondary" className="w-full !text-red-600" icon={<LogOut className="h-4 w-4" />} onClick={doLogout}>Log out</Button>
+      <Button variant="secondary" className="w-full !text-red-600" icon={<LogOut className="h-4 w-4" />} loading={leaving === 'logout'} disabled={!!leaving} onClick={doLogout}>{leaving === 'logout' ? 'Logging out…' : 'Log out'}</Button>
       <p className="pb-4 text-center text-xs text-muted">TripVault v1.0 · Your Business Travel Knowledge</p>
     </div>
   );

@@ -1,7 +1,7 @@
 import { initializeApp, type FirebaseApp } from 'firebase/app';
 import {
   initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, onAuthStateChanged,
-  signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, sendPasswordResetEmail, updateProfile, type Auth, type User,
+  signInWithEmailAndPassword, signOut, type Auth, type User,
 } from 'firebase/auth';
 import {
   getFirestore, doc, getDoc, setDoc, deleteDoc, collection, query, where, getDocs, runTransaction, serverTimestamp,
@@ -17,7 +17,7 @@ let app: FirebaseApp | null = null;
 let auth: Auth;
 let fs: Firestore;
 
-/** Lazily initialised — Demo Mode never loads or touches Firebase. */
+/** Lazily initialised on first sign-in. */
 export function fb() {
   if (!app) {
     app = initializeApp(firebaseConfig as Record<string, string>);
@@ -36,34 +36,30 @@ export function waitForUser(): Promise<User | null> {
   });
 }
 
+/** Users are created in the Firebase console, so make sure their profile + share-directory docs exist. */
 export async function fbLogin(email: string, password: string) {
-  return (await signInWithEmailAndPassword(fb().auth, email.trim(), password)).user;
-}
-
-export async function fbRegister(name: string, email: string, password: string) {
   const { auth, fs } = fb();
-  const { user } = await createUserWithEmailAndPassword(auth, email.trim(), password);
-  await updateProfile(user, { displayName: name });
+  const { user } = await signInWithEmailAndPassword(auth, email.trim(), password);
   const emailLower = user.email!.toLowerCase();
+  const name = user.displayName ?? emailLower.split('@')[0];
   await Promise.all([
-    setDoc(doc(fs, 'users', user.uid), { name, email: emailLower, createdAt: serverTimestamp() }),
+    setDoc(doc(fs, 'users', user.uid), { name, email: emailLower }, { merge: true }),
     setDoc(doc(fs, 'userDirectory', emailLower), { uid: user.uid, name }),
   ]);
   return user;
 }
 
 export const fbLogout = () => signOut(fb().auth);
-export const fbResetPassword = (email: string) => sendPasswordResetEmail(fb().auth, email.trim());
 
 /** Maps Firebase error codes to readable messages. */
 export function authError(e: any): string {
   const map: Record<string, string> = {
-    'auth/invalid-credential': 'Incorrect email or password.',
-    'auth/wrong-password': 'Incorrect email or password.',
-    'auth/user-not-found': 'No account found with this email.',
+    'auth/invalid-credential': 'Incorrect username or password.',
+    'auth/wrong-password': 'Incorrect username or password.',
+    'auth/user-not-found': 'No account found with this username.',
     'auth/email-already-in-use': 'An account with this email already exists.',
     'auth/weak-password': 'Password must be at least 6 characters.',
-    'auth/invalid-email': 'Please enter a valid email address.',
+    'auth/invalid-email': 'Please enter a valid username.',
     'auth/network-request-failed': 'No internet connection. Connect to sign in for the first time.',
     'auth/too-many-requests': 'Too many attempts. Please wait a few minutes and try again.',
   };
@@ -193,7 +189,7 @@ export class FirebaseRemote implements RemoteBackend {
       const { fs } = fb();
       const emailLower = email.trim().toLowerCase();
       const dir = await getDoc(doc(fs, 'userDirectory', emailLower));
-      if (!dir.exists()) throw new Error(`No TripVault account found for ${email}. Ask them to register first.`);
+      if (!dir.exists()) throw new Error(`No TripVault account found for ${email.split("@")[0]}. They must sign in once before you can share with them.`);
       const granteeUid = dir.data().uid as string;
       if (granteeUid === this.uid) throw new Error('You cannot share a city with yourself');
       const share: Share = { id: `${city.ownerId}_${city.id}_${granteeUid}`, ownerId: city.ownerId, cityId: city.id, granteeUid, granteeEmail: emailLower, ownerName, role, createdAt: Date.now() };

@@ -7,6 +7,7 @@ import { addImage, removeImage, save, saveVisit } from '../data/repo';
 import { getDB, alive, useTable } from '../data/db';
 import { useSession } from '../auth/session';
 import { errMsg } from '../lib/util';
+import { toEmail } from '../config';
 
 // ---- City ----------------------------------------------------------------------------------
 export function CityForm({ open, onClose, city, onSaved }: { open: boolean; onClose: () => void; city?: City; onSaved?: (c: City) => void }) {
@@ -64,17 +65,21 @@ export function VisitForm({ open, onClose, cityId, visit }: { open: boolean; onC
   const today = new Date().toISOString().slice(0, 10);
   const [f, setF] = useState({ startDate: visit?.startDate ?? today, endDate: visit?.endDate ?? today, purpose: visit?.purpose ?? '', notes: visit?.notes ?? '' });
   const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!f.startDate) return setErr('Start date is required');
     if (f.endDate && f.endDate < f.startDate) return setErr('End date must be after the start date');
-    await saveVisit({ ...(visit ? { id: visit.id } : {}), cityId, ...f, endDate: f.endDate || f.startDate });
-    toast(visit ? 'Visit updated' : 'Visit logged');
-    onClose();
+    setBusy(true);
+    try {
+      await saveVisit({ ...(visit ? { id: visit.id } : {}), cityId, ...f, endDate: f.endDate || f.startDate });
+      toast(visit ? 'Visit updated' : 'Visit logged');
+      onClose();
+    } catch (e) { toast(errMsg(e), 'error'); } finally { setBusy(false); }
   }
   return (
     <Modal open={open} onClose={onClose} title={visit ? 'Edit visit' : 'Log a visit'}
-      footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button form="visit-form" type="submit">Save visit</Button></>}>
+      footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button form="visit-form" type="submit" loading={busy}>Save visit</Button></>}>
       <form id="visit-form" onSubmit={submit} className="grid grid-cols-2 gap-4">
         <Field label="From *" error={err}><input type="date" className="input" value={f.startDate} onChange={(e) => setF({ ...f, startDate: e.target.value })} /></Field>
         <Field label="To"><input type="date" className="input" value={f.endDate} min={f.startDate} onChange={(e) => setF({ ...f, endDate: e.target.value })} /></Field>
@@ -97,13 +102,13 @@ export function ShareModal({ open, onClose, city }: { open: boolean; onClose: ()
 
   async function share(e: React.FormEvent) {
     e.preventDefault();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return toast('Enter a valid email address', 'error');
+    if (!email.trim()) return toast('Enter a username', 'error');
     setBusy(true);
     try {
       // The city must exist on the server before someone else can read it.
       await engine!.syncNow();
       if (getDB().get('cities', city.id)?.syncStatus !== 'synced') throw new Error('This city has not synced yet. Try again once sync completes.');
-      const s = await engine!.remote.shareCity(city, email, role, session!.name);
+      const s = await engine!.remote.shareCity(city, toEmail(email), role, session!.name);
       await getDB().tx([{ table: 'shares', put: [s] }]);
       toast(`Shared with ${s.granteeEmail}`);
       setEmail('');
@@ -125,8 +130,8 @@ export function ShareModal({ open, onClose, city }: { open: boolean; onClose: ()
       <p className="text-sm text-muted">Give another TripVault user access to this city and all of its entries. Only this city is shared, nothing else in your vault.</p>
       {!online && <p className="mt-3 rounded-xl bg-accent-500/10 px-3 py-2 text-sm text-accent-600">Sharing needs an internet connection.</p>}
       <form onSubmit={share} className="mt-4 space-y-3">
-        <Field label="Email of registered user" hint={session?.mode === 'demo' ? 'Demo: try priya@tripvault.app or rahul@tripvault.app' : undefined}>
-          <input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="colleague@company.com" />
+        <Field label="Username of registered user">
+          <input className="input" value={email} onChange={(e) => setEmail(e.target.value)} autoCapitalize="none" placeholder="username" />
         </Field>
         <div className="flex gap-2">
           <select className="input" value={role} onChange={(e) => setRole(e.target.value as Share['role'])}>
