@@ -68,6 +68,7 @@ export function authError(e: any): string {
 
 // ---- sync backend ------------------------------------------------------------------------
 const CHUNK = 700_000; // base64 chars per Firestore doc (limit is 1 MiB)
+const REQUEST_TIMEOUT_MS = 60_000;
 const OVERLAP_MS = 5 * 60_000; // re-read a little history so commit-order skew never drops a change
 
 const isNetworkError = (e: any) => ['unavailable', 'deadline-exceeded', 'storage/retry-limit-exceeded'].includes(e?.code) || /network|offline/i.test(e?.message ?? '');
@@ -81,12 +82,16 @@ export class FirebaseRemote implements RemoteBackend {
 
   private async guard<T>(fn: () => Promise<T>): Promise<T> {
     if (!this.isOnline()) throw new OfflineError();
-    try { return await fn(); }
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // A stalled request on a very slow network is treated like offline, so the sync retries instead of spinning forever.
+    // Safe to abandon: pushes are idempotent (versioned) and pull cursors only advance on success.
+    const timeout = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new OfflineError()), REQUEST_TIMEOUT_MS); });
+    try { return await Promise.race([fn(), timeout]); }
     catch (e: any) {
       if (isNetworkError(e)) throw new OfflineError();
       if (e?.code === 'permission-denied') throw new Error('Permission denied by server rules');
       throw e;
-    }
+    } finally { clearTimeout(timer); }
   }
 
   push(table: SyncedTable, rec: AnyRecord): Promise<PushResult> {

@@ -35,6 +35,10 @@
   .label { @apply mb-1.5 block text-[13px] font-semibold text-ink/80; }
   .chip { @apply inline-flex items-center gap-1 rounded-full bg-elevated px-2.5 py-1 text-xs font-medium text-muted; }
   .skeleton { @apply animate-pulse rounded-lg bg-elevated; }
+  /* Fluid type: scales smoothly from 360px phones to laptops instead of jumping at breakpoints. */
+  .h-page { @apply font-extrabold leading-tight tracking-tight; font-size: clamp(1.375rem, 1.15rem + 0.9vw, 1.75rem); }
+  .h-detail { @apply font-extrabold leading-tight tracking-tight; font-size: clamp(1.25rem, 1.05rem + 1vw, 1.875rem); overflow-wrap: anywhere; }
+  .prose-body { font-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem); line-height: 1.65; }
 }
 
 /* Category colours are picked for light backgrounds; lift them in dark mode so they stay readable. */

@@ -40,7 +40,7 @@ export default function Cities() {
     <div className="animate-in">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight">Cities</h1>
+          <h1 className="h-page">Cities</h1>
           <p className="text-sm text-muted">{cities.length} cit{cities.length === 1 ? 'y' : 'ies'} in your vault</p>
         </div>
         <Button icon={<Plus className="h-4 w-4" />} onClick={() => setFormOpen(true)}>Add city</Button>

@@ -63,12 +63,12 @@ export default function ExportPage() {
 
   return (
     <div className="animate-in">
-      <h1 className="text-2xl font-extrabold tracking-tight">Export & Share</h1>
+      <h1 className="h-page">Export & Share</h1>
       <p className="mb-5 text-sm text-muted">Create a professional PDF city guide. Works offline.</p>
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-5">
         <div className="space-y-5 lg:col-span-2">
-          <div className="card p-5">
+          <div className="card p-4 sm:p-5">
             <Step n={1} title="Choose a city" />
             <select className="input" value={cityId} onChange={(e) => setCityId(e.target.value)}>
               <option value="">Select a city…</option>
@@ -77,7 +77,7 @@ export default function ExportPage() {
           </div>
 
           {city && (
-            <div className="card p-5">
+            <div className="card p-4 sm:p-5">
               <div className="flex items-center justify-between">
                 <Step n={2} title="Select content" />
                 <button className="mb-3 text-sm font-semibold text-brand-600 dark:text-brand-200" onClick={() => toggle(entries.map((e) => e.id), chosen.length !== entries.length)}>{chosen.length === entries.length ? 'Clear all' : 'Select all'}</button>
@@ -119,7 +119,7 @@ export default function ExportPage() {
           )}
 
           {city && (
-            <div className="card p-5">
+            <div className="card p-4 sm:p-5">
               <Step n={3} title="Generate" />
               <Button className="w-full" icon={<FileText className="h-4 w-4" />} loading={busy} onClick={generate}>{pdf ? 'Regenerate PDF' : `Generate PDF (${chosen.length} entries)`}</Button>
               {pdf && (

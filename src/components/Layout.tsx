@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Building2, FileDown, LayoutDashboard, Plus, Settings, Tags, WifiOff } from 'lucide-react';
 import { Logo, PageLoader } from './ui';
@@ -5,6 +6,7 @@ import { SyncBadge } from './common';
 import { useSession, useSyncState } from '../auth/session';
 import { cn } from '../lib/util';
 
+const FIRST_LOAD_MAX_MS = 6000;
 const NAV = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/cities', label: 'Cities', icon: Building2 },
@@ -22,7 +24,10 @@ export default function Layout() {
   const { pathname } = useLocation();
   const formPage = pathname === '/entry/new' || pathname.endsWith('/edit');
   // Fresh device: local store is empty until the first pull lands, so show a loader instead of "empty" pages.
-  const firstLoad = sync.lastSyncAt === null && (sync.status === 'idle' || sync.status === 'syncing');
+  // Capped, so a slow network never holds the app on a skeleton: after that, data appears as it arrives.
+  const [waited, setWaited] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setWaited(true), FIRST_LOAD_MAX_MS); return () => clearTimeout(t); }, []);
+  const firstLoad = !waited && sync.lastSyncAt === null && (sync.status === 'idle' || sync.status === 'syncing');
 
   return (
     <div className="min-h-screen lg:pl-64">

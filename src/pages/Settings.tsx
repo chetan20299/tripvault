@@ -8,6 +8,7 @@ import { Button, useUi } from '../components/ui';
 import { useTheme, type Theme } from '../lib/theme';
 import { cn, fmtBytes, timeAgo } from '../lib/util';
 import type { AnyRecord, Conflict } from '../types';
+import { APP_VERSION, DEVELOPER } from '../config';
 
 export default function Settings() {
   const { session, engine, logout, clearLocalData } = useSession();
@@ -66,7 +67,7 @@ export default function Settings() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-5 animate-in">
-      <h1 className="text-2xl font-extrabold tracking-tight">Settings</h1>
+      <h1 className="h-page">Settings</h1>
 
       <Section icon={User} title="Profile">
         <div className="flex items-center gap-4">
@@ -136,7 +137,10 @@ export default function Settings() {
       </Section>
 
       <Button variant="secondary" className="w-full !text-red-600" icon={<LogOut className="h-4 w-4" />} loading={leaving === 'logout'} disabled={!!leaving} onClick={doLogout}>{leaving === 'logout' ? 'Logging out…' : 'Log out'}</Button>
-      <p className="pb-4 text-center text-xs text-muted">TripVault v1.0 · Your Business Travel Knowledge</p>
+      <footer className="space-y-1 pb-4 text-center text-xs text-muted">
+        <p>TripVault v{APP_VERSION} · Your Business Travel Knowledge</p>
+        <p>Developed by <span className="font-semibold text-ink/80">{DEVELOPER.name}</span> · <a href={`mailto:${DEVELOPER.email}`} className="font-medium text-brand-600 hover:underline dark:text-brand-200">{DEVELOPER.email}</a></p>
+      </footer>
     </div>
   );
 }
@@ -167,7 +171,7 @@ function ConflictCard({ c }: { c: Conflict }) {
 
 function Section({ icon: I, title, children, id, tone }: { icon: any; title: string; children: ReactNode; id?: string; tone?: 'accent' }) {
   return (
-    <section id={id} className={cn('card scroll-mt-20 p-5', tone === 'accent' && 'border-accent-500/40')}>
+    <section id={id} className={cn('card scroll-mt-20 p-4 sm:p-5', tone === 'accent' && 'border-accent-500/40')}>
       <h2 className="mb-4 flex items-center gap-2 font-bold"><I className={cn('h-[18px] w-[18px]', tone === 'accent' ? 'text-accent-500' : 'text-brand-500')} />{title}</h2>
       {children}
     </section>

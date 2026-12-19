@@ -7,6 +7,7 @@ import { SyncEngine, type EngineState } from '../sync/engine';
 import { FIREBASE_ENABLED, OFFLINE_SESSION_DAYS } from '../config';
 
 const SESSION_KEY = 'tv.session';
+const AUTH_WAIT_MS = 2000; // longest we hold the splash for the online login check
 interface Stored extends UserSession { lastOnlineAuthAt: number }
 
 const readStored = (): Stored | null => {
@@ -69,8 +70,25 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       try {
         if (stored?.mode === 'firebase' && FIREBASE_ENABLED) {
           const { waitForUser } = await import('../sync/firebase');
-          const user = await waitForUser();
+          const userP = waitForUser();
           const expired = Date.now() - stored.lastOnlineAuthAt > OFFLINE_SESSION_DAYS * 86_400_000;
+          // Firebase re-checks the saved login over the network before answering, which can take many seconds on a
+          // slow connection. A still-valid local session opens right away; the check finishes in the background.
+          const first = expired ? await userP : await Promise.race([userP, new Promise<'slow'>((r) => setTimeout(() => r('slow'), AUTH_WAIT_MS))]);
+          if (first === 'slow') {
+            await start({ mode: 'firebase', uid: stored.uid, email: stored.email, name: stored.name }, false);
+            userP.then(async (u) => {
+              if (u?.uid === stored.uid) {
+                if (navigator.onLine) localStorage.setItem(SESSION_KEY, JSON.stringify({ ...readStored(), lastOnlineAuthAt: Date.now() }));
+                return;
+              }
+              await close(); // signed out / account changed elsewhere
+              localStorage.removeItem(SESSION_KEY);
+              setState({ status: 'signedOut', session: null, engine: null, notice: 'Your session has ended. Please sign in again.' });
+            });
+            return;
+          }
+          const user = first;
           if (user && (navigator.onLine || !expired)) await start({ mode: 'firebase', uid: user.uid, email: user.email ?? '', name: user.displayName ?? stored.name }, navigator.onLine);
           else setState((p) => ({ ...p, status: 'signedOut', notice: user && expired ? `For security, please sign in again (offline access is limited to ${OFFLINE_SESSION_DAYS} days). Your local data is kept.` : null }));
         } else setState((p) => ({ ...p, status: 'signedOut' }));

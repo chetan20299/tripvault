@@ -14,7 +14,8 @@ export default function EntryDetail() {
   const { toast, confirm } = useUi();
   const entry = useTable('entries').find((e) => e.id === id && !e.deletedAt);
   const city = useTable('cities').find((c) => c.id === entry?.cityId);
-  const images = useTable('images').filter((i) => entry?.imageIds.includes(i.id) && !i.deletedAt);
+  const allImages = useTable('images');
+  const images = (entry?.imageIds ?? []).map((iid) => allImages.find((i) => i.id === iid && !i.deletedAt)).filter((i): i is NonNullable<typeof i> => !!i);
   const category = useCategories().find((c) => c.id === entry?.categoryId);
   const access = useAccess(entry?.ownerId, entry?.cityId);
 
@@ -40,27 +41,30 @@ export default function EntryDetail() {
   return (
     <div className="mx-auto max-w-3xl animate-in">
       <button onClick={() => nav(-1)} className="mb-3 inline-flex items-center gap-1 text-sm font-semibold text-muted hover:text-ink"><ArrowLeft className="h-4 w-4" />Back</button>
-      <div className="card p-5 sm:p-6">
-        <div className="flex items-start gap-4">
+      <div className="card p-4 sm:p-6">
+        {/* Icon + category + actions on one row; title gets the full width below so it never squeezes on phones. */}
+        <div className="flex items-center gap-3">
           <CategoryIcon category={category} size="lg" />
-          <div className="min-w-0 flex-1">
-            <div className="cat-text text-xs font-semibold uppercase tracking-wider" style={{ '--c': category?.color ?? '#868E96' } as React.CSSProperties}>{category?.name ?? 'Other'}</div>
-            <h1 className="mt-0.5 text-2xl font-extrabold tracking-tight">{entry.title}</h1>
-            {city && <Link to={`/cities/${city.id}`} className="mt-1 inline-flex items-center gap-1 text-sm font-medium text-brand-600 hover:underline dark:text-brand-200"><MapPin className="h-3.5 w-3.5" />{city.name}{city.state && `, ${city.state}`}</Link>}
-            {entry.rating > 0 && <div className="mt-2"><Stars value={entry.rating} /></div>}
-          </div>
+          <div className="cat-text min-w-0 flex-1 text-[11px] font-semibold uppercase tracking-wider sm:text-xs" style={{ '--c': category?.color ?? '#868E96' } as React.CSSProperties}>{category?.name ?? 'Other'}</div>
           {access !== 'viewer' && (
-            <div className="flex gap-1">
+            <div className="flex shrink-0 gap-1.5">
               <Button size="icon" variant="secondary" onClick={() => nav(`/entry/${entry.id}/edit`)} aria-label="Edit"><Pencil className="h-4 w-4" /></Button>
               <Button size="icon" variant="secondary" onClick={remove} aria-label="Delete"><Trash2 className="h-4 w-4 text-red-500" /></Button>
             </div>
           )}
         </div>
+        <h1 className="h-detail mt-3">{entry.title}</h1>
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+          {city && <Link to={`/cities/${city.id}`} className="inline-flex items-center gap-1 text-sm font-medium text-brand-600 hover:underline dark:text-brand-200"><MapPin className="h-3.5 w-3.5" />{city.name}{city.state && `, ${city.state}`}</Link>}
+          {entry.rating > 0 && <Stars value={entry.rating} size="h-4 w-4 sm:h-5 sm:w-5" />}
+        </div>
 
-        {entry.description && <p className="mt-5 whitespace-pre-wrap leading-relaxed text-ink/85">{entry.description}</p>}
+        {images.length > 0 && <div className="mt-4 sm:mt-5"><Gallery images={images} featured cols="grid-cols-3 sm:grid-cols-4" /></div>}
+
+        {entry.description && <p className="prose-body mt-4 whitespace-pre-wrap break-words text-ink/85 sm:mt-5">{entry.description}</p>}
 
         {rows.length > 0 && (
-          <dl className="mt-5 grid gap-2 sm:grid-cols-2">
+          <dl className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-2">
             {rows.map(({ icon: I, label, value, href, external }) => (
               <div key={label} className="flex items-start gap-3 rounded-xl bg-elevated/70 p-3">
                 <I className="mt-0.5 h-4 w-4 shrink-0 text-brand-500" />
@@ -83,7 +87,6 @@ export default function EntryDetail() {
         )}
 
         {entry.tags.length > 0 && <div className="mt-5 flex flex-wrap gap-1.5">{entry.tags.map((t) => <span key={t} className="chip">#{t}</span>)}</div>}
-        {images.length > 0 && <div className="mt-6"><h2 className="mb-2 text-sm font-bold">Photos</h2><Gallery images={images} cols="grid-cols-3 sm:grid-cols-4" /></div>}
 
         <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line pt-4 text-xs text-muted">
           <span>Created {fmtDate(entry.createdAt)}</span><span>Updated {timeAgo(entry.updatedAt)}</span>

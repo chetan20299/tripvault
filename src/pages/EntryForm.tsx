@@ -120,7 +120,7 @@ function EntryForm() {
   return (
     <form onSubmit={submit} className="mx-auto max-w-3xl animate-in" noValidate>
       <button type="button" onClick={cancel} className="mb-3 inline-flex items-center gap-1 text-sm font-semibold text-muted hover:text-ink"><ArrowLeft className="h-4 w-4" />Back</button>
-      <h1 className="mb-5 text-2xl font-extrabold tracking-tight">{existing ? 'Edit entry' : 'New entry'}</h1>
+      <h1 className="h-page mb-5">{existing ? 'Edit entry' : 'New entry'}</h1>
 
       <div className="card space-y-5 p-5">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

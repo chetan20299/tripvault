@@ -1,5 +1,9 @@
 const env = import.meta.env;
 
+/** From package.json at build time — bump it with `npm version patch|minor|major`. */
+export const APP_VERSION = __APP_VERSION__;
+export const DEVELOPER = { name: 'Chetan Punani', email: 'chetanpunani@gmail.com' };
+
 export const firebaseConfig = {
   apiKey: env.VITE_FIREBASE_API_KEY as string | undefined,
   authDomain: env.VITE_FIREBASE_AUTH_DOMAIN as string | undefined,

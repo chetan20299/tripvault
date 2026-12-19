@@ -9,7 +9,7 @@ import { CategoryIcon, RecordSync, useCategories } from '../components/common';
 import { CoverImage, Gallery } from '../components/images';
 import { EntryCard } from '../components/EntryCard';
 import { CityForm, ShareModal, VisitForm } from '../components/forms';
-import { Button, EmptyState, useUi } from '../components/ui';
+import { Button, EmptyState, Modal, useUi } from '../components/ui';
 import { cn, fmtDate } from '../lib/util';
 import type { Entry, Visit } from '../types';
 
@@ -57,10 +57,16 @@ export default function CityDetail() {
   };
   const match = (e: Entry) => !q || [e.title, e.description, e.contactName, e.address, e.tags.join(' '), ...e.customFields.map((f) => f.value)].join(' ').toLowerCase().includes(q.toLowerCase());
 
+  // Photos grouped under the entry they belong to (newest entry first), then the city cover.
+  const photoGroups = [
+    ...[...entries].sort((a, b) => b.updatedAt - a.updatedAt).map((e) => ({ key: e.id, entry: e as Entry | undefined, images: e.imageIds.map((iid) => images.find((i) => i.id === iid)).filter((i): i is NonNullable<typeof i> => !!i) })),
+    { key: 'cover', entry: undefined, images: images.filter((i) => i.parentId === city.id) },
+  ].filter((g) => g.images.length);
+
   const tabs = [
     { key: 'overview', label: 'Overview' },
     ...CITY_TABS.map((t) => ({ key: t.key, label: t.label, count: tabEntries(t.key).length })),
-    { key: 'images', label: 'Images', count: images.length },
+    { key: 'images', label: 'Images', count: photoGroups.reduce((n, g) => n + g.images.length, 0) },
     { key: 'visits', label: 'Visit History', count: visits.length },
   ];
 
@@ -81,34 +87,30 @@ export default function CityDetail() {
 
       <div className="card overflow-hidden">
         <div className="relative">
-          <CoverImage image={images.find((i) => i.id === city.coverImageId)} className="h-44 sm:h-56" />
+          <CoverImage image={images.find((i) => i.id === city.coverImageId)} className="h-48 sm:h-56" />
           <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
-          <div className="absolute bottom-4 left-5 right-5 flex flex-wrap items-end justify-between gap-3 text-white">
-            <div>
-              <h1 className="text-3xl font-extrabold tracking-tight drop-shadow sm:text-4xl">{city.name}</h1>
+          <div className="absolute bottom-3 left-4 right-4 flex flex-wrap items-end justify-between gap-3 text-white sm:bottom-4 sm:left-5 sm:right-5">
+            <div className="min-w-0">
+              <h1 className="break-words text-2xl font-extrabold leading-tight tracking-tight drop-shadow sm:text-4xl">{city.name}</h1>
               <p className="text-sm text-white/85">{[city.state, city.country].filter(Boolean).join(', ')}</p>
               {access !== 'owner' && <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-white/20 px-2 py-0.5 text-xs font-semibold backdrop-blur"><Users className="h-3 w-3" />Shared by {owner?.ownerName ?? 'a colleague'} · {access === 'editor' ? 'can edit' : 'view only'}</p>}
             </div>
             <div className="flex gap-2">
               {canEdit && <Button size="sm" variant="accent" icon={<Plus className="h-4 w-4" />} onClick={() => nav(addHref(defaultCat(tab)))}>Add entry</Button>}
-              <div className="relative">
-                <Button size="sm" variant="secondary" className="!bg-white/90 !text-slate-900" onClick={() => setMenu(!menu)} aria-label="More actions"><MoreHorizontal className="h-4 w-4" /></Button>
-                {menu && (
-                  <>
-                    <div className="fixed inset-0 z-10" onClick={() => setMenu(false)} />
-                    <div className="card absolute right-0 z-20 mt-2 w-52 overflow-hidden py-1 text-sm text-ink animate-in">
-                      {canEdit && <MenuItem icon={Edit3} label="Edit city" onClick={() => { setMenu(false); setModal('edit'); }} />}
-                      {canEdit && <MenuItem icon={CalendarPlus} label="Log a visit" onClick={() => { setMenu(false); setEditVisit(undefined); setModal('visit'); }} />}
-                      {access === 'owner' && <MenuItem icon={Share2} label={`Share${sharedWith ? ` (${sharedWith})` : ''}`} onClick={() => { setMenu(false); setModal('share'); }} />}
-                      <MenuItem icon={FileDown} label="Export PDF" onClick={() => nav(`/export?city=${city.id}`)} />
-                      {access === 'owner' && <MenuItem icon={Trash2} label="Delete city" danger onClick={remove} />}
-                    </div>
-                  </>
-                )}
-              </div>
+              <Button size="sm" variant="secondary" className="!bg-white/90 !text-slate-900" onClick={() => setMenu(true)} aria-label="More actions" aria-haspopup="dialog"><MoreHorizontal className="h-4 w-4" /></Button>
             </div>
           </div>
         </div>
+        {/* Portal modal (bottom sheet on phones): a dropdown here was clipped by the card's overflow-hidden. */}
+        <Modal open={menu} onClose={() => setMenu(false)} title={`${city.name} options`}>
+          <div className="-mx-2 -my-1 text-sm">
+            {canEdit && <MenuItem icon={Edit3} label="Edit city details" onClick={() => { setMenu(false); setModal('edit'); }} />}
+            {canEdit && <MenuItem icon={CalendarPlus} label="Log a visit" onClick={() => { setMenu(false); setEditVisit(undefined); setModal('visit'); }} />}
+            {access === 'owner' && <MenuItem icon={Share2} label={`Share${sharedWith ? ` (${sharedWith})` : ''}`} onClick={() => { setMenu(false); setModal('share'); }} />}
+            <MenuItem icon={FileDown} label="Export PDF" onClick={() => { setMenu(false); nav(`/export?city=${city.id}`); }} />
+            {access === 'owner' && <MenuItem icon={Trash2} label="Delete city" danger onClick={remove} />}
+          </div>
+        </Modal>
         <div className="scrollbar-none flex gap-1 overflow-x-auto border-t border-line px-3 py-2">
           {tabs.map((t) => (
             <button key={t.key} onClick={() => setTab(t.key)} className={cn('whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold transition', tab === t.key ? 'bg-brand-600 text-white' : 'text-muted hover:bg-elevated hover:text-ink')}>
@@ -122,16 +124,16 @@ export default function CityDetail() {
         {tab === 'overview' && (
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
             <div className="space-y-5 lg:col-span-2">
-              <div className="card p-5">
+              <div className="card p-4 sm:p-5">
                 <div className="mb-2 flex items-center justify-between"><h2 className="font-bold">About</h2><RecordSync status={city.syncStatus} /></div>
                 {city.description ? <p className="whitespace-pre-wrap text-sm leading-relaxed text-ink/80">{city.description}</p> : <p className="text-sm text-muted">No description yet.</p>}
                 <h3 className="mb-2 mt-5 text-sm font-bold">Notes & observations</h3>
                 {city.notes ? <p className="whitespace-pre-wrap text-sm leading-relaxed text-ink/80">{city.notes}</p> : <p className="text-sm text-muted">Add tips you'd want to remember next time.</p>}
                 {canEdit && <Button size="sm" variant="secondary" className="mt-4" icon={<Pencil className="h-3.5 w-3.5" />} onClick={() => setModal('edit')}>Edit details</Button>}
               </div>
-              <div className="card p-5">
+              <div className="card p-4 sm:p-5">
                 <h2 className="mb-3 font-bold">By category</h2>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 lg:grid-cols-3">
                   {categories.filter((c) => entries.some((e) => e.categoryId === c.id)).map((c) => (
                     <div key={c.id} className="flex items-center gap-2.5 rounded-xl bg-elevated/70 p-2.5">
                       <CategoryIcon category={c} size="sm" /><span className="min-w-0 flex-1 truncate text-sm font-medium">{c.name}</span><span className="text-sm font-bold">{entries.filter((e) => e.categoryId === c.id).length}</span>
@@ -142,7 +144,7 @@ export default function CityDetail() {
               </div>
             </div>
             <div className="space-y-5">
-              <div className="card p-5">
+              <div className="card p-4 sm:p-5">
                 <h2 className="mb-3 font-bold">At a glance</h2>
                 <dl className="space-y-2 text-sm">
                   {[['Entries', entries.length], ['Images', images.length], ['Visits', visits.length], ['Last visit', fmtDate(city.lastVisitedAt)], ['Updated', fmtDate(Math.max(city.updatedAt, ...entries.map((e) => e.updatedAt)))]].map(([k, v]) => (
@@ -150,7 +152,6 @@ export default function CityDetail() {
                   ))}
                 </dl>
               </div>
-              {images.length > 0 && <div className="card p-5"><h2 className="mb-3 font-bold">Recent photos</h2><Gallery images={images.slice(0, 6)} cols="grid-cols-3" /></div>}
             </div>
           </div>
         )}
@@ -172,8 +173,15 @@ export default function CityDetail() {
           );
         })()}
 
-        {tab === 'images' && (images.length
-          ? <div className="card p-4"><Gallery images={images} /></div>
+        {tab === 'images' && (photoGroups.length
+          ? <div className="space-y-3">{photoGroups.map((g) => (
+              <div key={g.key} className="card p-3.5 sm:p-4">
+                {g.entry
+                  ? <Link to={`/entry/${g.entry.id}`} className="mb-3 flex items-center gap-2.5"><CategoryIcon category={catOf(g.entry.categoryId)} size="sm" /><span className="min-w-0 flex-1 truncate text-sm font-bold hover:underline">{g.entry.title}</span><span className="chip shrink-0">{g.images.length} photo{g.images.length > 1 ? 's' : ''}</span></Link>
+                  : <h3 className="mb-3 text-sm font-bold">City cover</h3>}
+                <Gallery images={g.images} cols="grid-cols-3 sm:grid-cols-4 lg:grid-cols-6" />
+              </div>))}
+            </div>
           : <div className="card"><EmptyState icon={<Images className="h-7 w-7" />} title="No images yet" text="Photos attached to entries or the city cover appear here." /></div>)}
 
         {tab === 'visits' && (
@@ -214,5 +222,5 @@ export default function CityDetail() {
 }
 
 function MenuItem({ icon: I, label, onClick, danger }: { icon: any; label: string; onClick: () => void; danger?: boolean }) {
-  return <button onClick={onClick} className={cn('flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left hover:bg-elevated', danger && 'text-red-600')}><I className="h-4 w-4" />{label}</button>;
+  return <button onClick={onClick} className={cn('flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left font-semibold hover:bg-elevated', danger && 'text-red-600')}><I className="h-[18px] w-[18px]" />{label}</button>;
 }
